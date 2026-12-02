@@ -1,0 +1,8 @@
+{
+  "name": "Chess Studio",
+  "description": "Browser-based chess analysis, Stockfish WebAssembly engine evaluation, game review, puzzle training, opening repertoire, and AI chess coaching.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}
