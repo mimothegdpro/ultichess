@@ -25,10 +25,11 @@ import {
   Settings2,
   ShieldAlert,
   SlidersHorizontal,
-  Sparkles,
+  MessageSquareCode,
   Swords,
   Trophy,
   Undo2,
+  X,
 } from 'lucide-react';
 import type { ChatMessage, EngineLine, MoveTree, StudioSettings } from '../../types/chess';
 import { CURATED_OPENINGS, identifyOpeningByMoves } from '../../data/openings';
@@ -43,6 +44,7 @@ import {
 import { getMaterialSummary } from '../../utils/material';
 import { playChessSound } from '../../utils/sound';
 import { ChessBoardStage } from '../board/ChessBoardStage';
+import { ChessPieceSvg } from '../board/ChessPieceSvg';
 import { EvalBar } from '../board/EvalBar';
 import { FittedBoardFrame } from '../board/FittedBoardFrame';
 import { BoardEditorModal } from '../board/BoardEditorModal';
@@ -274,6 +276,9 @@ export const PlayVsStockfishWorkspace: React.FC<PlayVsStockfishWorkspaceProps> =
   const [setupError, setSetupError] = useState<string | null>(null);
   const [drawStatusMsg, setDrawStatusMsg] = useState<string | null>(null);
   const [saveNotice, setSaveNotice] = useState<string | null>(null);
+  const [confirmingResign, setConfirmingResign] = useState<boolean>(false);
+  const [queuedPremove, setQueuedPremove] = useState<[string, string] | null>(null);
+  const [premoveResetKey, setPremoveResetKey] = useState<number>(0);
   const [sessionScore, setSessionScore] = useState<{ wins: number; draws: number; losses: number }>({
     wins: 0,
     draws: 0,
@@ -427,7 +432,7 @@ export const PlayVsStockfishWorkspace: React.FC<PlayVsStockfishWorkspaceProps> =
         setResultReason(
           chess.turn() === 'b' ? 'White wins by checkmate' : 'Black wins by checkmate'
         );
-        playChessSound('success', settings.soundEnabled);
+        playChessSound('success', settings.soundEnabled, settings.soundVolume);
       } else if (chess.isStalemate()) {
         setGameResult('1/2-1/2');
         setResultReason('Draw by stalemate');
@@ -443,8 +448,14 @@ export const PlayVsStockfishWorkspace: React.FC<PlayVsStockfishWorkspaceProps> =
       }
       return true;
     },
-    [settings.soundEnabled]
+    [settings.soundEnabled, settings.soundVolume]
   );
+
+  useEffect(() => {
+    if (!confirmingResign) return;
+    const t = window.setTimeout(() => setConfirmingResign(false), 3000);
+    return () => window.clearTimeout(t);
+  }, [confirmingResign]);
 
   // Real ticking clock while game is active & clockRunning is true
   useEffect(() => {
@@ -570,7 +581,8 @@ export const PlayVsStockfishWorkspace: React.FC<PlayVsStockfishWorkspaceProps> =
               : played.captured
                 ? 'capture'
                 : 'move',
-        settings.soundEnabled
+        settings.soundEnabled,
+        settings.soundVolume
       );
 
       setMoves((prev) => [...prev, nextRecord]);
@@ -663,6 +675,9 @@ export const PlayVsStockfishWorkspace: React.FC<PlayVsStockfishWorkspaceProps> =
     setSetupError(null);
     setDrawStatusMsg(null);
     setSaveNotice(null);
+    setConfirmingResign(false);
+    setPremoveResetKey((k) => k + 1);
+    setQueuedPremove(null);
     setPreviewMoveIdx(null);
     resultRecordedRef.current = false;
 
@@ -849,7 +864,8 @@ export const PlayVsStockfishWorkspace: React.FC<PlayVsStockfishWorkspaceProps> =
             : played.captured
               ? 'capture'
               : 'move',
-      settings.soundEnabled
+      settings.soundEnabled,
+      settings.soundVolume
     );
 
     setMoves((prev) => [...prev, rec]);
@@ -878,6 +894,9 @@ export const PlayVsStockfishWorkspace: React.FC<PlayVsStockfishWorkspaceProps> =
   const handleTakeback = () => {
     if (!allowTakebacks || moves.length === 0) return;
     clearTimersAndStopEngine();
+    setPremoveResetKey((k) => k + 1);
+    setQueuedPremove(null);
+    setConfirmingResign(false);
     setGameStatus('playing');
     setGameResult('*');
     setResultReason('');
@@ -947,6 +966,13 @@ export const PlayVsStockfishWorkspace: React.FC<PlayVsStockfishWorkspaceProps> =
 
   const handleResign = () => {
     if (gameStatus !== 'playing') return;
+    if (settings.confirmResign && !confirmingResign) {
+      setConfirmingResign(true);
+      return;
+    }
+    setConfirmingResign(false);
+    setPremoveResetKey((k) => k + 1);
+    setQueuedPremove(null);
     clearTimersAndStopEngine();
     setGameStatus('ended');
     const winner = playerColor === 'w' ? '0-1' : '1-0';
@@ -1161,8 +1187,17 @@ export const PlayVsStockfishWorkspace: React.FC<PlayVsStockfishWorkspaceProps> =
             {isEngineSeat ? `Stockfish 19 · ${eloLabel}` : 'You'}
           </span>
           {capturedList.length > 0 && (
-            <span className="hidden sm:inline-flex items-center gap-1 font-mono text-[11px] text-zinc-400 truncate">
-              <span className="tracking-tighter">{capturedList.map((p) => p.glyph).join('')}</span>
+            <span className="hidden sm:inline-flex items-center gap-1 font-mono text-[11px] text-zinc-400">
+              <span className="inline-flex items-center -space-x-1">
+                {capturedList.map((p, i) => (
+                  <ChessPieceSvg
+                    key={`${p.type}_${i}`}
+                    color={seatColor === 'w' ? 'b' : 'w'}
+                    type={p.type}
+                    className="h-3.5 w-3.5"
+                  />
+                ))}
+              </span>
               {advantage > 0 && <span className="text-teal-300 font-semibold">+{advantage}</span>}
             </span>
           )}
@@ -1231,6 +1266,19 @@ export const PlayVsStockfishWorkspace: React.FC<PlayVsStockfishWorkspaceProps> =
               waterRippleEnabled={settings.waterRippleEnabled}
               rippleAccent={settings.rippleAccent}
               showCoordinates={settings.showCoordinates}
+              premovesEnabled={settings.premovesEnabled}
+              allowPremove={
+                !isPreviewingHistory &&
+                gameStatus === 'playing' &&
+                (currentTurn !== playerColor || engineThinking)
+              }
+              autoQueen={settings.autoQueen}
+              animationSpeed={settings.animationSpeed}
+              moveInputMode={settings.moveInputMode}
+              showLegalMoves={settings.showLegalMoves}
+              highlightLastMove={settings.highlightLastMove}
+              premoveResetKey={premoveResetKey}
+              onPremoveChange={setQueuedPremove}
               blindfoldMode={blindfoldMode}
               interactive={!isPreviewingHistory && gameStatus === 'playing' && currentTurn === playerColor && !engineThinking}
               allowedTurnColor={playerColor === 'w' ? 'white' : 'black'}
@@ -1311,15 +1359,30 @@ export const PlayVsStockfishWorkspace: React.FC<PlayVsStockfishWorkspaceProps> =
                     <Handshake className="h-3.5 w-3.5" />
                     <span className="hidden sm:inline">Draw</span>
                   </button>
+                  {queuedPremove && (
+                    <button
+                      type="button"
+                      onClick={() => setPremoveResetKey((k) => k + 1)}
+                      title="Cancel queued premove (Esc)"
+                      className="flex h-7 items-center gap-1 rounded border border-amber-400/40 bg-amber-500/15 px-2 text-xs text-amber-200 hover:bg-amber-500/25 whitespace-nowrap"
+                    >
+                      <X className="h-3 w-3" />
+                      <span>Premove {queuedPremove[0]}-{queuedPremove[1]}</span>
+                    </button>
+                  )}
                   <button
                     type="button"
                     onClick={handleResign}
                     disabled={gameStatus !== 'playing'}
                     title="Resign match"
-                    className="flex h-7 items-center gap-1 rounded border border-red-400/25 bg-red-500/10 px-2 text-xs text-red-300 hover:bg-red-500/20 disabled:opacity-40 whitespace-nowrap"
+                    className={`flex h-7 items-center gap-1 rounded border px-2 text-xs disabled:opacity-40 whitespace-nowrap transition-colors ${
+                      confirmingResign
+                        ? 'border-red-400 bg-red-500/30 font-semibold text-red-100'
+                        : 'border-red-400/25 bg-red-500/10 text-red-300 hover:bg-red-500/20'
+                    }`}
                   >
                     <Flag className="h-3.5 w-3.5" />
-                    <span className="hidden sm:inline">Resign</span>
+                    <span className="hidden sm:inline">{confirmingResign ? 'Confirm?' : 'Resign'}</span>
                   </button>
                   <button
                     type="button"
@@ -2095,7 +2158,7 @@ export const PlayVsStockfishWorkspace: React.FC<PlayVsStockfishWorkspaceProps> =
           <div className="flex min-h-0 flex-1 flex-col">
             <div className="border-b border-white/[0.08] bg-[#0F1117] px-3 py-2 flex items-center justify-between gap-2">
               <div className="flex items-center gap-2 min-w-0">
-                <Sparkles className="h-3.5 w-3.5 shrink-0 text-teal-400" />
+                <MessageSquareCode className="h-3.5 w-3.5 shrink-0 text-teal-400" />
                 <span className="truncate text-xs font-semibold text-zinc-100">
                   Stockfish {eloLabel} ({persona})
                 </span>

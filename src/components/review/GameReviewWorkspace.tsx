@@ -8,10 +8,10 @@ import {
   Download,
   FlipVertical2,
   Maximize2,
+  MessageSquareCode,
   Microscope,
   Minimize2,
   Play,
-  Sparkles,
   Square,
   Upload,
 } from 'lucide-react';
@@ -23,6 +23,7 @@ import type {
   StudioSettings,
 } from '../../types/chess';
 import { ChessBoardStage } from '../board/ChessBoardStage';
+import { ClassificationIcon } from '../board/ChessPieceSvg';
 import { EvalBar } from '../board/EvalBar';
 import { FittedBoardFrame } from '../board/FittedBoardFrame';
 import { reviewEngine } from '../../services/stockfishService';
@@ -394,6 +395,9 @@ export const GameReviewWorkspace: React.FC<GameReviewWorkspaceProps> = ({
               waterRippleEnabled={settings.waterRippleEnabled}
               rippleAccent={settings.rippleAccent}
               showCoordinates={settings.showCoordinates}
+              animationSpeed={settings.animationSpeed}
+              showLegalMoves={settings.showLegalMoves}
+              highlightLastMove={settings.highlightLastMove}
               showClassificationBadge={true}
               interactive={false}
               onMove={() => {}}
@@ -482,11 +486,14 @@ export const GameReviewWorkspace: React.FC<GameReviewWorkspaceProps> = ({
                       {activeMoveSummary.color === 'w' ? '.' : '...'} {activeMoveSummary.san}
                     </span>
                     <span
-                      className="font-display text-xs font-semibold"
+                      className="inline-flex items-center gap-1 font-display text-xs font-semibold"
                       style={{ color: CLASSIFICATION_META[activeMoveSummary.classification].color }}
                     >
-                      {CLASSIFICATION_META[activeMoveSummary.classification].symbol}{' '}
-                      {CLASSIFICATION_META[activeMoveSummary.classification].label}
+                      <ClassificationIcon
+                        classification={activeMoveSummary.classification}
+                        iconClassName="h-3 w-3"
+                      />
+                      <span>{CLASSIFICATION_META[activeMoveSummary.classification].label}</span>
                     </span>
                   </div>
                   <div className="flex items-center gap-3 font-mono text-xs text-zinc-400">
@@ -504,7 +511,7 @@ export const GameReviewWorkspace: React.FC<GameReviewWorkspaceProps> = ({
                       }
                       className="flex items-center gap-1 font-sans font-medium text-teal-300 hover:text-teal-200 whitespace-nowrap"
                     >
-                      <Sparkles className="h-3 w-3" />
+                      <MessageSquareCode className="h-3 w-3" />
                       <span>Explain</span>
                     </button>
                   </div>
@@ -762,8 +769,8 @@ export const GameReviewWorkspace: React.FC<GameReviewWorkspaceProps> = ({
                     return (
                       <div key={cls} className="flex items-center justify-between px-3 py-1.5 text-xs">
                         <div className="flex items-center gap-2">
-                          <span className="w-5 font-mono font-bold text-center" style={{ color: meta.color }}>
-                            {meta.symbol}
+                          <span className="inline-flex w-5 items-center justify-center font-mono font-bold" style={{ color: meta.color }}>
+                            <ClassificationIcon classification={cls} iconClassName="h-3 w-3" />
                           </span>
                           <span className="text-zinc-300">{meta.label}</span>
                         </div>
@@ -806,8 +813,9 @@ export const GameReviewWorkspace: React.FC<GameReviewWorkspaceProps> = ({
                               {Math.ceil(m.ply / 2)}
                               {m.color === 'w' ? '.' : '...'} {m.san}
                             </span>
-                            <span className="font-display text-[11px] font-semibold" style={{ color: meta.color }}>
-                              {meta.symbol} {meta.label}
+                            <span className="inline-flex items-center gap-1 font-display text-[11px] font-semibold" style={{ color: meta.color }}>
+                              <ClassificationIcon classification={m.classification} iconClassName="h-2.5 w-2.5" />
+                              <span>{meta.label}</span>
                             </span>
                           </div>
                           <p className="mt-1 text-[11px] leading-relaxed text-zinc-400">

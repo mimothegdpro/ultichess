@@ -8,14 +8,15 @@ import {
   Globe,
   Lightbulb,
   Maximize2,
+  MessageSquareCode,
   Microscope,
   Minimize2,
   Plus,
   RotateCcw,
-  Sparkles,
   Timer,
   Trash2,
   Trophy,
+  X,
   XCircle,
 } from 'lucide-react';
 import type { PuzzleItem, PuzzleStats, StudioSettings } from '../../types/chess';
@@ -421,7 +422,11 @@ export const PuzzleCenterWorkspace: React.FC<PuzzleCenterWorkspaceProps> = ({
 
     if (playedUci === expectedUci || isAltMatch || isMateWin) {
       clearPendingTimers();
-      playChessSound(played.captured ? 'capture' : chess.inCheck() ? 'check' : 'move', settings.soundEnabled);
+      playChessSound(
+        played.captured ? 'capture' : chess.inCheck() ? 'check' : 'move',
+        settings.soundEnabled,
+        settings.soundVolume
+      );
       setCurrentFen(chess.fen());
       setLastMove([played.from, played.to]);
       setLastMoveMeta({
@@ -433,7 +438,7 @@ export const PuzzleCenterWorkspace: React.FC<PuzzleCenterWorkspaceProps> = ({
       if (nextStep >= activePuzzle.movesUci.length || isMateWin) {
         setStatus('solved');
         setIsWaitingReply(false);
-        playChessSound('success', settings.soundEnabled);
+        playChessSound('success', settings.soundEnabled, settings.soundVolume);
         await recordOutcome(true);
         if (rushActive) {
           setRushScore((s) => s + 1);
@@ -462,7 +467,7 @@ export const PuzzleCenterWorkspace: React.FC<PuzzleCenterWorkspaceProps> = ({
             promotion: replyUci[4],
           });
           if (r) {
-            playChessSound(r.captured ? 'capture' : 'move', settings.soundEnabled);
+            playChessSound(r.captured ? 'capture' : 'move', settings.soundEnabled, settings.soundVolume);
             setCurrentFen(replyChess.fen());
             setLastMove([r.from, r.to]);
             setLastMoveMeta({ isCapture: Boolean(r.captured), isPromotion: Boolean(r.promotion) });
@@ -473,7 +478,7 @@ export const PuzzleCenterWorkspace: React.FC<PuzzleCenterWorkspaceProps> = ({
         }
       }, 320);
     } else {
-      playChessSound('illegal', settings.soundEnabled);
+      playChessSound('illegal', settings.soundEnabled, settings.soundVolume);
       setStatus('wrong');
       if (hintStep === 0) {
         await recordOutcome(false);
@@ -647,14 +652,21 @@ export const PuzzleCenterWorkspace: React.FC<PuzzleCenterWorkspaceProps> = ({
                   <span className="shrink-0 font-mono text-[11px] text-amber-300">Daily Puzzle</span>
                 )}
                 {rushActive && (
-                  <span className="shrink-0 font-mono text-xs font-semibold text-teal-300 tabular-nums">
-                    {rushVariant === 'survival'
-                      ? 'Survival'
-                      : `Rush ${Math.floor(rushTimeMs / 60000)}:${String(Math.floor((rushTimeMs % 60000) / 1000)).padStart(2, '0')}`}{' '}
-                    · {rushScore} pts ·{' '}
-                    <span className="text-red-400">
-                      {'✗'.repeat(rushStrikes)}
-                      {'·'.repeat(Math.max(0, 3 - rushStrikes))}
+                  <span className="inline-flex items-center gap-1.5 shrink-0 font-mono text-xs font-semibold text-teal-300 tabular-nums">
+                    <span>
+                      {rushVariant === 'survival'
+                        ? 'Survival'
+                        : `Rush ${Math.floor(rushTimeMs / 60000)}:${String(Math.floor((rushTimeMs % 60000) / 1000)).padStart(2, '0')}`}{' '}
+                      · {rushScore} pts ·
+                    </span>
+                    <span className="inline-flex items-center gap-0.5">
+                      {[0, 1, 2].map((idx) =>
+                        idx < rushStrikes ? (
+                          <X key={idx} className="h-3 w-3 text-red-400" strokeWidth={2.75} />
+                        ) : (
+                          <span key={idx} className="h-1.5 w-1.5 rounded-full bg-zinc-600" />
+                        )
+                      )}
                     </span>
                   </span>
                 )}
@@ -679,6 +691,11 @@ export const PuzzleCenterWorkspace: React.FC<PuzzleCenterWorkspaceProps> = ({
               waterRippleEnabled={settings.waterRippleEnabled}
               rippleAccent={settings.rippleAccent}
               showCoordinates={settings.showCoordinates}
+              autoQueen={settings.autoQueen}
+              animationSpeed={settings.animationSpeed}
+              moveInputMode={settings.moveInputMode}
+              showLegalMoves={settings.showLegalMoves}
+              highlightLastMove={settings.highlightLastMove}
               blindfoldMode={blindfoldMode}
               interactive={!isWaitingReply && (status === 'solving' || status === 'wrong')}
               allowedTurnColor={playerTurn}
@@ -882,7 +899,7 @@ export const PuzzleCenterWorkspace: React.FC<PuzzleCenterWorkspaceProps> = ({
                 }
                 className="flex h-7 items-center gap-1 rounded border border-white/10 bg-[#171A23] px-2.5 text-[11px] text-teal-300 hover:bg-[#1E222E] whitespace-nowrap"
               >
-                <Sparkles className="h-3 w-3" />
+                <MessageSquareCode className="h-3 w-3" />
                 <span>AI Hint</span>
               </button>
               <button

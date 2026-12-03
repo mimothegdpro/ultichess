@@ -22,6 +22,7 @@ import { ENDGAME_SCENARIOS, type EndgameScenario } from '../../data/endgames';
 import { playEngine } from '../../services/stockfishService';
 import { playChessSound } from '../../utils/sound';
 import { ChessBoardStage } from '../board/ChessBoardStage';
+import { ChessPieceSvg, type SvgPieceType } from '../board/ChessPieceSvg';
 import { EvalBar } from '../board/EvalBar';
 import { FittedBoardFrame } from '../board/FittedBoardFrame';
 
@@ -118,7 +119,7 @@ export const EndgameTrainerWorkspace: React.FC<EndgameTrainerWorkspaceProps> = (
         if (winner === scenario.playerColor) {
           setStatus('won');
           setStatusMessage('Goal achieved — checkmate delivered!');
-          playChessSound('success', settings.soundEnabled);
+          playChessSound('success', settings.soundEnabled, settings.soundVolume);
         } else {
           setStatus('lost');
           setStatusMessage('Stockfish converted the endgame win.');
@@ -131,12 +132,12 @@ export const EndgameTrainerWorkspace: React.FC<EndgameTrainerWorkspaceProps> = (
             : 'Game ended in a draw.'
         );
         if (scenario.goal === 'draw') {
-          playChessSound('success', settings.soundEnabled);
+          playChessSound('success', settings.soundEnabled, settings.soundVolume);
         }
       }
       return true;
     },
-    [scenario.goal, scenario.playerColor, settings.soundEnabled]
+    [scenario.goal, scenario.playerColor, settings.soundEnabled, settings.soundVolume]
   );
 
   // Engine automatic reply in Endgame Gauntlet
@@ -174,7 +175,11 @@ export const EndgameTrainerWorkspace: React.FC<EndgameTrainerWorkspaceProps> = (
           promotion: res.bestMoveUci[4],
         });
         if (m) {
-          playChessSound(m.captured ? 'capture' : c.inCheck() ? 'check' : 'move', settings.soundEnabled);
+          playChessSound(
+            m.captured ? 'capture' : c.inCheck() ? 'check' : 'move',
+            settings.soundEnabled,
+            settings.soundVolume
+          );
           setFen(c.fen());
           setMovesSan((prev) => [...prev, m.san]);
           setLastMove([m.from, m.to]);
@@ -187,7 +192,7 @@ export const EndgameTrainerWorkspace: React.FC<EndgameTrainerWorkspaceProps> = (
         setEngineThinking(false);
       }
     })();
-  }, [labTab, status, currentTurn, scenario.playerColor, fen, engineElo, settings.soundEnabled, handleCheckTerminal]);
+  }, [labTab, status, currentTurn, scenario.playerColor, fen, engineElo, settings.soundEnabled, settings.soundVolume, handleCheckTerminal]);
 
   const handleEndgameMove = (move: { from: string; to: string; promotion?: string }) => {
     if (status !== 'playing' || engineThinking || currentTurn !== scenario.playerColor) return;
@@ -197,7 +202,8 @@ export const EndgameTrainerWorkspace: React.FC<EndgameTrainerWorkspaceProps> = (
       if (!played) return;
       playChessSound(
         c.inCheck() ? 'check' : played.promotion ? 'promote' : played.captured ? 'capture' : 'move',
-        settings.soundEnabled
+        settings.soundEnabled,
+        settings.soundVolume
       );
       setFen(c.fen());
       setMovesSan((prev) => [...prev, played.san]);
@@ -291,7 +297,7 @@ export const EndgameTrainerWorkspace: React.FC<EndgameTrainerWorkspaceProps> = (
     window.setTimeout(() => setVisionFlash((prev) => (prev?.sq === sq ? null : prev)), 260);
 
     if (isHit) {
-      playChessSound('move', settings.soundEnabled);
+      playChessSound('move', settings.soundEnabled, settings.soundVolume);
       const dt = Date.now() - targetStartRef.current;
       setReactionSamples((prev) => [...prev, dt]);
       setVisionScore((s) => s + 1);
@@ -299,7 +305,7 @@ export const EndgameTrainerWorkspace: React.FC<EndgameTrainerWorkspaceProps> = (
       setTargetSquare(randomSquare(sq));
       targetStartRef.current = Date.now();
     } else {
-      playChessSound('illegal', settings.soundEnabled);
+      playChessSound('illegal', settings.soundEnabled, settings.soundVolume);
       setVisionStreak(0);
     }
   };
@@ -359,6 +365,11 @@ export const EndgameTrainerWorkspace: React.FC<EndgameTrainerWorkspaceProps> = (
                 waterRippleEnabled={settings.waterRippleEnabled}
                 rippleAccent={settings.rippleAccent}
                 showCoordinates={settings.showCoordinates}
+                autoQueen={settings.autoQueen}
+                animationSpeed={settings.animationSpeed}
+                moveInputMode={settings.moveInputMode}
+                showLegalMoves={settings.showLegalMoves}
+                highlightLastMove={settings.highlightLastMove}
                 blindfoldMode={blindfoldMode}
                 interactive={status === 'playing' && !engineThinking && currentTurn === scenario.playerColor}
                 allowedTurnColor={scenario.playerColor === 'w' ? 'white' : 'black'}
@@ -508,11 +519,28 @@ export const EndgameTrainerWorkspace: React.FC<EndgameTrainerWorkspaceProps> = (
                               {rank}
                             </span>
                           )}
-                          {visionShowPieces && (rank === '1' || rank === '2' || rank === '7' || rank === '8') && (
-                            <span className={`pointer-events-none text-2xl sm:text-3xl opacity-45 ${rank === '1' || rank === '2' ? 'text-white' : 'text-zinc-900'}`}>
-                              {rank === '2' ? '♙' : rank === '7' ? '♟' : file === 'e' ? (rank === '1' ? '♔' : '♚') : file === 'd' ? (rank === '1' ? '♕' : '♛') : '♖'}
-                            </span>
-                          )}
+                          {visionShowPieces && (rank === '1' || rank === '2' || rank === '7' || rank === '8') && (() => {
+                            const backMap: Record<string, SvgPieceType> = {
+                              a: 'r',
+                              b: 'n',
+                              c: 'b',
+                              d: 'q',
+                              e: 'k',
+                              f: 'b',
+                              g: 'n',
+                              h: 'r',
+                            };
+                            const pieceType: SvgPieceType =
+                              rank === '2' || rank === '7' ? 'p' : backMap[file] || 'p';
+                            const pieceColor = rank === '1' || rank === '2' ? 'w' : 'b';
+                            return (
+                              <ChessPieceSvg
+                                color={pieceColor}
+                                type={pieceType}
+                                className="pointer-events-none h-[68%] w-[68%] opacity-45"
+                              />
+                            );
+                          })()}
                         </button>
                       );
                     })

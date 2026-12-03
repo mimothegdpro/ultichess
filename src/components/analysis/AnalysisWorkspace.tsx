@@ -18,7 +18,7 @@ import {
   RotateCcw,
   Save,
   SlidersHorizontal,
-  Sparkles,
+  MessageSquareCode,
   Square,
   Swords,
   Upload,
@@ -27,6 +27,7 @@ import {
 } from 'lucide-react';
 import type { EngineConfig, EngineLine, MoveTree, StudioSettings, WorkspaceTab } from '../../types/chess';
 import { ChessBoardStage } from '../board/ChessBoardStage';
+import { ChessPieceSvg, ClassificationIcon } from '../board/ChessPieceSvg';
 import { EvalBar } from '../board/EvalBar';
 import { FittedBoardFrame } from '../board/FittedBoardFrame';
 import { BoardEditorModal } from '../board/BoardEditorModal';
@@ -266,20 +267,28 @@ export const AnalysisWorkspace: React.FC<AnalysisWorkspaceProps> = ({
               </div>
               <div className="flex items-center gap-2.5 shrink-0">
                 {(material.capturedByWhite.length > 0 || material.capturedByBlack.length > 0) && (
-                  <div className="hidden sm:flex items-center gap-2 font-mono text-[11px] text-zinc-300">
+                  <div className="hidden sm:flex items-center gap-2.5 font-mono text-[11px] text-zinc-300">
                     {material.capturedByWhite.length > 0 && (
-                      <span className="tracking-tighter text-zinc-400" title="Captured by White">
-                        {material.capturedByWhite.map((p) => p.glyph).join('')}
+                      <span className="inline-flex items-center gap-1 text-zinc-400" title="Captured by White">
+                        <span className="inline-flex items-center -space-x-1">
+                          {material.capturedByWhite.map((p, i) => (
+                            <ChessPieceSvg key={`w_${p.type}_${i}`} color="b" type={p.type} className="h-3.5 w-3.5" />
+                          ))}
+                        </span>
                         {material.whiteAdvantage > 0 && (
-                          <span className="ml-1 text-teal-300 font-semibold">+{material.whiteAdvantage}</span>
+                          <span className="text-teal-300 font-semibold">+{material.whiteAdvantage}</span>
                         )}
                       </span>
                     )}
                     {material.capturedByBlack.length > 0 && (
-                      <span className="tracking-tighter text-zinc-300" title="Captured by Black">
-                        {material.capturedByBlack.map((p) => p.glyph).join('')}
+                      <span className="inline-flex items-center gap-1 text-zinc-300" title="Captured by Black">
+                        <span className="inline-flex items-center -space-x-1">
+                          {material.capturedByBlack.map((p, i) => (
+                            <ChessPieceSvg key={`b_${p.type}_${i}`} color="w" type={p.type} className="h-3.5 w-3.5" />
+                          ))}
+                        </span>
                         {material.whiteAdvantage < 0 && (
-                          <span className="ml-1 text-amber-300 font-semibold">+{Math.abs(material.whiteAdvantage)}</span>
+                          <span className="text-amber-300 font-semibold">+{Math.abs(material.whiteAdvantage)}</span>
                         )}
                       </span>
                     )}
@@ -322,6 +331,11 @@ export const AnalysisWorkspace: React.FC<AnalysisWorkspaceProps> = ({
               rippleAccent={settings.rippleAccent}
               showCoordinates={settings.showCoordinates}
               showClassificationBadge={settings.showClassificationBadges}
+              autoQueen={settings.autoQueen}
+              animationSpeed={settings.animationSpeed}
+              moveInputMode={settings.moveInputMode}
+              showLegalMoves={settings.showLegalMoves}
+              highlightLastMove={settings.highlightLastMove}
               blindfoldMode={blindfoldMode}
               onMove={onPlayMove}
               rippleTriggerKey={tab.id}
@@ -704,11 +718,11 @@ export const AnalysisWorkspace: React.FC<AnalysisWorkspaceProps> = ({
           <div className="border-b border-white/[0.08] bg-[#131720] px-3 py-2.5">
             <div className="flex items-center justify-between gap-2">
               <span
-                className="font-display text-xs font-semibold"
+                className="inline-flex items-center gap-1.5 font-display text-xs font-semibold"
                 style={{ color: CLASSIFICATION_META[currentNode.classification].color }}
               >
-                {CLASSIFICATION_META[currentNode.classification].symbol}{' '}
-                {CLASSIFICATION_META[currentNode.classification].label} Move
+                <ClassificationIcon classification={currentNode.classification} iconClassName="h-3.5 w-3.5" />
+                <span>{CLASSIFICATION_META[currentNode.classification].label} Move</span>
               </span>
               <button
                 type="button"
@@ -719,8 +733,8 @@ export const AnalysisWorkspace: React.FC<AnalysisWorkspaceProps> = ({
                 }
                 className="flex items-center gap-1 text-[11px] font-medium text-teal-300 hover:text-teal-200"
               >
-                <Sparkles className="h-3 w-3" />
-                <span>Ask AI</span>
+                <MessageSquareCode className="h-3 w-3" />
+                <span>Ask Coach</span>
               </button>
             </div>
             <p className="mt-1 text-xs leading-relaxed text-zinc-300">{currentNode.classificationReason}</p>
@@ -830,7 +844,7 @@ export const AnalysisWorkspace: React.FC<AnalysisWorkspaceProps> = ({
               }
               className="flex h-8 items-center gap-1.5 rounded-md bg-teal-500/15 border border-teal-400/30 px-2.5 text-xs font-medium text-teal-200 hover:bg-teal-500/25 whitespace-nowrap"
             >
-              <Sparkles className="h-3.5 w-3.5" />
+              <MessageSquareCode className="h-3.5 w-3.5" />
               <span>Explain</span>
             </button>
           </div>

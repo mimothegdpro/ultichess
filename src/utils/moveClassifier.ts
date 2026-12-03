@@ -283,14 +283,14 @@ export const CLASSIFICATION_META: Record<
   },
   best: {
     label: 'Best',
-    symbol: '★',
+    symbol: '*',
     color: '#34D399',
     bg: 'rgba(52, 211, 153, 0.12)',
     border: 'rgba(52, 211, 153, 0.3)',
   },
   excellent: {
     label: 'Excellent',
-    symbol: '✓',
+    symbol: '+',
     color: '#6EE7B7',
     bg: 'rgba(110, 231, 183, 0.1)',
     border: 'rgba(110, 231, 183, 0.25)',

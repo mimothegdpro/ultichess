@@ -61,7 +61,7 @@ export const PositionSearchWorkspace: React.FC<PositionSearchWorkspaceProps> = (
     try {
       const r = c.move(move);
       if (!r) return;
-      playChessSound(r.captured ? 'capture' : 'move', settings.soundEnabled);
+      playChessSound(r.captured ? 'capture' : 'move', settings.soundEnabled, settings.soundVolume);
       setFenInput(c.fen());
       setLastMove([r.from, r.to]);
       setFenError(null);
@@ -203,6 +203,11 @@ export const PositionSearchWorkspace: React.FC<PositionSearchWorkspaceProps> = (
               waterRippleEnabled={settings.waterRippleEnabled}
               rippleAccent={settings.rippleAccent}
               showCoordinates={settings.showCoordinates}
+              autoQueen={settings.autoQueen}
+              animationSpeed={settings.animationSpeed}
+              moveInputMode={settings.moveInputMode}
+              showLegalMoves={settings.showLegalMoves}
+              highlightLastMove={settings.highlightLastMove}
               onMove={handleBoardMove}
               rippleTriggerKey={`search_${validFen || ''}`}
             />

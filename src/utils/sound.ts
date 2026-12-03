@@ -16,8 +16,10 @@ function getAudioContext(): AudioContext | null {
 
 export type ChessSoundType = 'move' | 'capture' | 'check' | 'castle' | 'promote' | 'illegal' | 'success';
 
-export function playChessSound(type: ChessSoundType, enabled: boolean): void {
+export function playChessSound(type: ChessSoundType, enabled: boolean, volume = 80): void {
   if (!enabled) return;
+  const vol = Math.max(0, Math.min(1, volume / 100));
+  if (vol <= 0) return;
   const ctx = getAudioContext();
   if (!ctx) return;
 
@@ -30,7 +32,7 @@ export function playChessSound(type: ChessSoundType, enabled: boolean): void {
       osc.type = 'triangle';
       osc.frequency.setValueAtTime(type === 'promote' ? 320 : 185, now);
       osc.frequency.exponentialRampToValueAtTime(75, now + 0.065);
-      gain.gain.setValueAtTime(0.14, now);
+      gain.gain.setValueAtTime(0.14 * vol, now);
       gain.gain.exponentialRampToValueAtTime(0.001, now + 0.07);
       osc.connect(gain);
       gain.connect(ctx.destination);
@@ -42,7 +44,7 @@ export function playChessSound(type: ChessSoundType, enabled: boolean): void {
       osc.type = 'sawtooth';
       osc.frequency.setValueAtTime(240, now);
       osc.frequency.exponentialRampToValueAtTime(55, now + 0.08);
-      gain.gain.setValueAtTime(0.14, now);
+      gain.gain.setValueAtTime(0.14 * vol, now);
       gain.gain.exponentialRampToValueAtTime(0.001, now + 0.085);
       osc.connect(gain);
       gain.connect(ctx.destination);
@@ -55,7 +57,7 @@ export function playChessSound(type: ChessSoundType, enabled: boolean): void {
         osc.type = 'triangle';
         osc.frequency.setValueAtTime(idx === 0 ? 190 : 215, now + offset);
         osc.frequency.exponentialRampToValueAtTime(80, now + offset + 0.06);
-        gain.gain.setValueAtTime(0.12, now + offset);
+        gain.gain.setValueAtTime(0.12 * vol, now + offset);
         gain.gain.exponentialRampToValueAtTime(0.001, now + offset + 0.065);
         osc.connect(gain);
         gain.connect(ctx.destination);
@@ -68,7 +70,7 @@ export function playChessSound(type: ChessSoundType, enabled: boolean): void {
       osc.type = 'sine';
       osc.frequency.setValueAtTime(520, now);
       osc.frequency.exponentialRampToValueAtTime(380, now + 0.14);
-      gain.gain.setValueAtTime(0.12, now);
+      gain.gain.setValueAtTime(0.12 * vol, now);
       gain.gain.exponentialRampToValueAtTime(0.001, now + 0.15);
       osc.connect(gain);
       gain.connect(ctx.destination);
@@ -80,7 +82,7 @@ export function playChessSound(type: ChessSoundType, enabled: boolean): void {
         const gain = ctx.createGain();
         osc.type = 'sine';
         osc.frequency.setValueAtTime(freq, now + i * 0.06);
-        gain.gain.setValueAtTime(0.08, now + i * 0.06);
+        gain.gain.setValueAtTime(0.08 * vol, now + i * 0.06);
         gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.06 + 0.18);
         osc.connect(gain);
         gain.connect(ctx.destination);
@@ -92,7 +94,7 @@ export function playChessSound(type: ChessSoundType, enabled: boolean): void {
       const gain = ctx.createGain();
       osc.type = 'sine';
       osc.frequency.setValueAtTime(140, now);
-      gain.gain.setValueAtTime(0.09, now);
+      gain.gain.setValueAtTime(0.09 * vol, now);
       gain.gain.exponentialRampToValueAtTime(0.001, now + 0.1);
       osc.connect(gain);
       gain.connect(ctx.destination);

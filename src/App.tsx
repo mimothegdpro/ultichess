@@ -69,6 +69,7 @@ import { PositionSearchWorkspace } from './components/search/PositionSearchWorks
 import { ChessHelperPanel } from './components/helper/ChessHelperPanel';
 import { HomeDashboard } from './components/home/HomeDashboard';
 import { PlayVsStockfishWorkspace } from './components/play/PlayVsStockfishWorkspace';
+import { Online1v1Workspace } from './components/online/Online1v1Workspace';
 import { EngineManagerWorkspace } from './components/system/EngineManagerWorkspace';
 import { DatabaseManagerWorkspace } from './components/system/DatabaseManagerWorkspace';
 import { SettingsWorkspace } from './components/system/SettingsWorkspace';
@@ -116,6 +117,17 @@ export default function App() {
 
   const [pendingReviewPgn, setPendingReviewPgn] = useState<string | null>(null);
   const [pendingPlayFen, setPendingPlayFen] = useState<string | null>(null);
+  const [pendingOnlineRoom, setPendingOnlineRoom] = useState<string | null>(() => {
+    if (typeof window === 'undefined') return null;
+    const code = new URLSearchParams(window.location.search).get('room');
+    return code ? code.trim().toUpperCase() : null;
+  });
+
+  useEffect(() => {
+    if (pendingOnlineRoom) {
+      setActiveSection('online');
+    }
+  }, [pendingOnlineRoom]);
 
   // Gemini Chess Helper state
   const [helperMessages, setHelperMessages] = useState<ChatMessage[]>([]);
@@ -303,7 +315,8 @@ export default function App() {
               : res.node.captured
                 ? 'capture'
                 : 'move',
-        settings.soundEnabled
+        settings.soundEnabled,
+        settings.soundVolume
       );
 
       updateActiveTab((prev) => ({
@@ -313,7 +326,7 @@ export default function App() {
         engineLines: [],
       }));
     },
-    [activeTab, settings.soundEnabled, updateActiveTab]
+    [activeTab, settings.soundEnabled, settings.soundVolume, updateActiveTab]
   );
 
   const handleSelectNode = useCallback(
@@ -322,7 +335,7 @@ export default function App() {
         const node = prev.tree.nodes[nodeId];
         if (!node) return prev;
         if (nodeId !== prev.currentNodeId && nodeId !== prev.tree.rootId) {
-          playChessSound(node.captured ? 'capture' : 'move', settings.soundEnabled);
+          playChessSound(node.captured ? 'capture' : 'move', settings.soundEnabled, settings.soundVolume);
         }
         return {
           ...prev,
@@ -331,7 +344,7 @@ export default function App() {
         };
       });
     },
-    [settings.soundEnabled, updateActiveTab]
+    [settings.soundEnabled, settings.soundVolume, updateActiveTab]
   );
 
   const handleNewTab = useCallback(
@@ -677,6 +690,18 @@ export default function App() {
                 engineName={engineName}
                 pendingFen={pendingPlayFen}
                 onConsumePendingFen={() => setPendingPlayFen(null)}
+                onUpdateSettings={handleUpdateSettings}
+                onOpenInAnalysis={handleOpenGameInAnalysis}
+                onOpenInReview={handleSendToReview}
+                onSaveToLibrary={handleSaveTreeToLibrary}
+              />
+            )}
+
+            {activeSection === 'online' && (
+              <Online1v1Workspace
+                settings={settings}
+                initialRoomCode={pendingOnlineRoom}
+                onConsumeInitialRoomCode={() => setPendingOnlineRoom(null)}
                 onUpdateSettings={handleUpdateSettings}
                 onOpenInAnalysis={handleOpenGameInAnalysis}
                 onOpenInReview={handleSendToReview}

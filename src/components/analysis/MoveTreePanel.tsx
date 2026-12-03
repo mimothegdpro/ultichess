@@ -3,6 +3,7 @@ import { ArrowUpCircle, Trash2 } from 'lucide-react';
 import type { MoveNode, MoveTree } from '../../types/chess';
 import { nagToSymbol } from '../../utils/chessTree';
 import { CLASSIFICATION_META } from '../../utils/moveClassifier';
+import { ClassificationIcon } from '../board/ChessPieceSvg';
 
 interface MoveTreePanelProps {
   tree: MoveTree;
@@ -80,13 +81,13 @@ export const MoveTreePanel: React.FC<MoveTreePanelProps> = ({
                     {node.san}
                     {nagText}
                   </span>
-                  {clsMeta && (
+                  {clsMeta && node.classification && (
                     <span
-                      className="text-[10px] font-bold"
+                      className="inline-flex items-center text-[10px] font-bold"
                       style={{ color: clsMeta.color }}
                       title={`${clsMeta.label}${node.classificationReason ? `: ${node.classificationReason}` : ''}`}
                     >
-                      {clsMeta.symbol}
+                      <ClassificationIcon classification={node.classification} iconClassName="h-2.5 w-2.5" />
                     </span>
                   )}
                 </button>

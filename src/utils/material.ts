@@ -4,9 +4,9 @@ export type PieceTypeCode = 'q' | 'r' | 'b' | 'n' | 'p';
 
 export interface MaterialSummary {
   /** Captured black pieces shown on White's bar (White captured these) */
-  capturedByWhite: Array<{ type: PieceTypeCode; glyph: string }>;
+  capturedByWhite: Array<{ type: PieceTypeCode }>;
   /** Captured white pieces shown on Black's bar (Black captured these) */
-  capturedByBlack: Array<{ type: PieceTypeCode; glyph: string }>;
+  capturedByBlack: Array<{ type: PieceTypeCode }>;
   /** White material advantage in pawns (positive = White up, negative = Black up) */
   whiteAdvantage: number;
   whiteMaterial: number;
@@ -30,22 +30,6 @@ const START_COUNTS: Record<PieceTypeCode, number> = {
 };
 
 const PIECE_ORDER: PieceTypeCode[] = ['q', 'r', 'b', 'n', 'p'];
-
-const GLYPHS_WHITE: Record<PieceTypeCode, string> = {
-  q: '♕',
-  r: '♖',
-  b: '♗',
-  n: '♘',
-  p: '♙',
-};
-
-const GLYPHS_BLACK: Record<PieceTypeCode, string> = {
-  q: '♛',
-  r: '♜',
-  b: '♝',
-  n: '♞',
-  p: '♟',
-};
 
 export function getMaterialSummary(fen: string): MaterialSummary {
   const whiteCounts: Record<PieceTypeCode, number> = { q: 0, r: 0, b: 0, n: 0, p: 0 };
@@ -74,8 +58,8 @@ export function getMaterialSummary(fen: string): MaterialSummary {
 
   let whiteMaterial = 0;
   let blackMaterial = 0;
-  const capturedByWhite: Array<{ type: PieceTypeCode; glyph: string }> = [];
-  const capturedByBlack: Array<{ type: PieceTypeCode; glyph: string }> = [];
+  const capturedByWhite: Array<{ type: PieceTypeCode }> = [];
+  const capturedByBlack: Array<{ type: PieceTypeCode }> = [];
 
   for (const t of PIECE_ORDER) {
     whiteMaterial += whiteCounts[t] * PIECE_VALUES[t];
@@ -83,12 +67,12 @@ export function getMaterialSummary(fen: string): MaterialSummary {
 
     const missingBlack = Math.max(0, START_COUNTS[t] - blackCounts[t]);
     for (let i = 0; i < missingBlack; i++) {
-      capturedByWhite.push({ type: t, glyph: GLYPHS_BLACK[t] });
+      capturedByWhite.push({ type: t });
     }
 
     const missingWhite = Math.max(0, START_COUNTS[t] - whiteCounts[t]);
     for (let i = 0; i < missingWhite; i++) {
-      capturedByBlack.push({ type: t, glyph: GLYPHS_WHITE[t] });
+      capturedByBlack.push({ type: t });
     }
   }
 

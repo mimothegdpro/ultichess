@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Send, Sparkles, Trash2, X } from 'lucide-react';
+import { MessageSquareCode, Send, Trash2, X } from 'lucide-react';
 import type { ChatMessage, EngineLine, StudioSettings, WorkspaceSection } from '../../types/chess';
 
 interface ChessHelperPanelProps {
@@ -68,11 +68,11 @@ export const ChessHelperPanel: React.FC<ChessHelperPanelProps> = ({
       {/* Header */}
       <div className="flex items-center justify-between border-b border-white/[0.08] px-4 py-3">
         <div className="flex items-center gap-2">
-          <Sparkles className="h-4 w-4 text-teal-400" />
+          <MessageSquareCode className="h-4 w-4 text-teal-400" />
           <div>
             <h2 className="font-display text-sm font-semibold text-zinc-100">Chess Helper</h2>
             <p className="text-[11px] text-zinc-400">
-              Context-aware coach grounded in Stockfish
+              Position coach backed by live Stockfish evaluation
             </p>
           </div>
         </div>

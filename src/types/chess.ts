@@ -1,6 +1,7 @@
 export type WorkspaceSection =
   | 'home'
   | 'play'
+  | 'online'
   | 'analysis'
   | 'review'
   | 'puzzles'
@@ -113,6 +114,8 @@ export interface ClosedTabEntry {
 export type BoardThemeId = 'slate' | 'walnut' | 'emerald' | 'midnight' | 'obsidian' | 'tournament' | 'rosewood';
 export type PieceThemeId = 'cburnett' | 'ivory-onyx' | 'studio-mono';
 export type RippleAccentId = 'teal' | 'amber' | 'ice';
+export type MoveInputMode = 'both' | 'drag' | 'click';
+export type AnimationSpeedId = 'none' | 'fast' | 'normal' | 'smooth';
 
 export interface StudioSettings {
   boardTheme: BoardThemeId;
@@ -120,10 +123,18 @@ export interface StudioSettings {
   waterRippleEnabled: boolean;
   rippleAccent: RippleAccentId;
   soundEnabled: boolean;
+  soundVolume: number;
   showCoordinates: boolean;
   showEvalBar: boolean;
   showClassificationBadges: boolean;
   showMoveHints: boolean;
+  premovesEnabled: boolean;
+  autoQueen: boolean;
+  confirmResign: boolean;
+  moveInputMode: MoveInputMode;
+  animationSpeed: AnimationSpeedId;
+  showLegalMoves: boolean;
+  highlightLastMove: boolean;
   aiSkillLevel: 'Beginner (<1000)' | 'Intermediate (1000-1600)' | 'Advanced (1600-2100)' | 'Master (2100+)';
   keyboardShortcutsEnabled: boolean;
   reviewDepth: number;

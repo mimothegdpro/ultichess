@@ -1,7 +1,15 @@
 import React, { useState } from 'react';
-import { Keyboard, Waves } from 'lucide-react';
-import type { BoardThemeId, PieceThemeId, RippleAccentId, StudioSettings } from '../../types/chess';
+import { Keyboard, Sliders, Volume2, Waves } from 'lucide-react';
+import type {
+  AnimationSpeedId,
+  BoardThemeId,
+  MoveInputMode,
+  PieceThemeId,
+  RippleAccentId,
+  StudioSettings,
+} from '../../types/chess';
 import { ChessBoardStage } from '../board/ChessBoardStage';
+import { playChessSound } from '../../utils/sound';
 
 interface SettingsWorkspaceProps {
   settings: StudioSettings;
@@ -24,6 +32,19 @@ const PIECE_THEMES: Array<{ id: PieceThemeId; name: string }> = [
   { id: 'studio-mono', name: 'Monochrome Slate' },
 ];
 
+const INPUT_MODES: Array<{ id: MoveInputMode; label: string }> = [
+  { id: 'both', label: 'Drag & Click' },
+  { id: 'drag', label: 'Drag Only' },
+  { id: 'click', label: 'Click Only' },
+];
+
+const ANIMATION_SPEEDS: Array<{ id: AnimationSpeedId; label: string }> = [
+  { id: 'none', label: 'Instant' },
+  { id: 'fast', label: 'Fast' },
+  { id: 'normal', label: 'Normal' },
+  { id: 'smooth', label: 'Smooth' },
+];
+
 export const SettingsWorkspace: React.FC<SettingsWorkspaceProps> = ({
   settings,
   onUpdateSettings,
@@ -38,11 +59,11 @@ export const SettingsWorkspace: React.FC<SettingsWorkspaceProps> = ({
 
   return (
     <div className="h-full overflow-y-auto bg-[#0A0B0E] p-4 sm:p-6 lg:p-8">
-      <div className="mx-auto max-w-4xl space-y-6">
+      <div className="mx-auto max-w-5xl space-y-6">
         <div className="border-b border-white/[0.08] pb-4">
           <h1 className="font-display text-xl font-semibold text-zinc-100">Settings</h1>
           <p className="mt-1 text-xs text-zinc-400">
-            Customize board aesthetics, water-ripple motion, audio acoustics, AI coaching level, and shortcuts.
+            Configure board appearance, premove rules, move input, sound volume, engine depth, and shortcuts.
           </p>
         </div>
 
@@ -105,7 +126,108 @@ export const SettingsWorkspace: React.FC<SettingsWorkspaceProps> = ({
               </div>
             </section>
 
-            {/* Water Ripple & Visual Toggles */}
+            {/* Gameplay, Premoves & Input */}
+            <section className="rounded-md border border-white/[0.08] bg-[#111318] divide-y divide-white/[0.06]">
+              <div className="flex items-center gap-2 px-4 py-3">
+                <Sliders className="h-4 w-4 text-teal-400" />
+                <h2 className="font-display text-sm font-semibold text-zinc-100">
+                  Gameplay &amp; Move Controls
+                </h2>
+              </div>
+
+              <div className="flex items-center justify-between p-4">
+                <div>
+                  <div className="text-xs font-semibold text-zinc-100">Enable Premoves</div>
+                  <div className="text-[11px] text-zinc-400">
+                    Queue your next move during the opponent&apos;s turn in Play vs Stockfish and Online 1v1
+                  </div>
+                </div>
+                <input
+                  type="checkbox"
+                  checked={settings.premovesEnabled}
+                  onChange={(e) => onUpdateSettings({ premovesEnabled: e.target.checked })}
+                  className="h-4 w-4 accent-teal-400"
+                />
+              </div>
+
+              <div className="flex items-center justify-between p-4">
+                <div>
+                  <div className="text-xs font-semibold text-zinc-100">Auto-Promote to Queen</div>
+                  <div className="text-[11px] text-zinc-400">
+                    Automatically promote pawns to a Queen without opening the piece picker
+                  </div>
+                </div>
+                <input
+                  type="checkbox"
+                  checked={settings.autoQueen}
+                  onChange={(e) => onUpdateSettings({ autoQueen: e.target.checked })}
+                  className="h-4 w-4 accent-teal-400"
+                />
+              </div>
+
+              <div className="flex items-center justify-between p-4">
+                <div>
+                  <div className="text-xs font-semibold text-zinc-100">Confirm Before Resigning</div>
+                  <div className="text-[11px] text-zinc-400">
+                    Require a second click before resigning an active game
+                  </div>
+                </div>
+                <input
+                  type="checkbox"
+                  checked={settings.confirmResign}
+                  onChange={(e) => onUpdateSettings({ confirmResign: e.target.checked })}
+                  className="h-4 w-4 accent-teal-400"
+                />
+              </div>
+
+              <div className="flex flex-wrap items-center justify-between gap-3 p-4">
+                <div>
+                  <div className="text-xs font-semibold text-zinc-100">Move Input Mode</div>
+                  <div className="text-[11px] text-zinc-400">Choose how pieces are moved on the board</div>
+                </div>
+                <div className="flex gap-1.5">
+                  {INPUT_MODES.map((m) => (
+                    <button
+                      key={m.id}
+                      type="button"
+                      onClick={() => onUpdateSettings({ moveInputMode: m.id })}
+                      className={`rounded border px-2.5 py-1 text-xs ${
+                        settings.moveInputMode === m.id
+                          ? 'border-teal-400/50 bg-teal-500/15 text-zinc-100'
+                          : 'border-white/10 bg-[#0D0F14] text-zinc-400 hover:text-zinc-200'
+                      }`}
+                    >
+                      {m.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div className="flex flex-wrap items-center justify-between gap-3 p-4">
+                <div>
+                  <div className="text-xs font-semibold text-zinc-100">Piece Animation Speed</div>
+                  <div className="text-[11px] text-zinc-400">Slide duration when pieces move across squares</div>
+                </div>
+                <div className="flex gap-1.5">
+                  {ANIMATION_SPEEDS.map((sp) => (
+                    <button
+                      key={sp.id}
+                      type="button"
+                      onClick={() => onUpdateSettings({ animationSpeed: sp.id })}
+                      className={`rounded border px-2.5 py-1 text-xs ${
+                        settings.animationSpeed === sp.id
+                          ? 'border-teal-400/50 bg-teal-500/15 text-zinc-100'
+                          : 'border-white/10 bg-[#0D0F14] text-zinc-400 hover:text-zinc-200'
+                      }`}
+                    >
+                      {sp.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            </section>
+
+            {/* Water Ripple, Board Overlays & Audio */}
             <section className="rounded-md border border-white/[0.08] bg-[#111318] divide-y divide-white/[0.06]">
               <div className="flex items-center justify-between p-4">
                 <div>
@@ -114,7 +236,7 @@ export const SettingsWorkspace: React.FC<SettingsWorkspaceProps> = ({
                     <span>Water Ripple Move Animation</span>
                   </div>
                   <div className="text-[11px] text-zinc-400">
-                    Concentric 3-ring ripple expands smoothly whenever a piece lands
+                    Concentric 3-ring ripple expands when a piece lands
                   </div>
                 </div>
                 <input
@@ -151,15 +273,70 @@ export const SettingsWorkspace: React.FC<SettingsWorkspaceProps> = ({
                 </div>
               </div>
 
+              <div className="p-4 space-y-3">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <div className="flex items-center gap-1.5 text-xs font-semibold text-zinc-100">
+                      <Volume2 className="h-3.5 w-3.5 text-teal-400" />
+                      <span>Board Sound Effects</span>
+                    </div>
+                    <div className="text-[11px] text-zinc-400">Audio cues for moves, captures, checks, and castles</div>
+                  </div>
+                  <input
+                    type="checkbox"
+                    checked={settings.soundEnabled}
+                    onChange={(e) => onUpdateSettings({ soundEnabled: e.target.checked })}
+                    className="h-4 w-4 accent-teal-400"
+                  />
+                </div>
+                <div className="flex items-center gap-3">
+                  <span className="text-[11px] text-zinc-400 w-14">Volume</span>
+                  <input
+                    type="range"
+                    min={0}
+                    max={100}
+                    step={5}
+                    value={settings.soundVolume}
+                    disabled={!settings.soundEnabled}
+                    onChange={(e) => onUpdateSettings({ soundVolume: Number(e.target.value) })}
+                    className="flex-1 accent-teal-400 disabled:opacity-40"
+                  />
+                  <span className="w-9 text-right font-mono text-xs text-zinc-300 tabular-nums">
+                    {settings.soundVolume}%
+                  </span>
+                  <button
+                    type="button"
+                    disabled={!settings.soundEnabled || settings.soundVolume === 0}
+                    onClick={() => playChessSound('move', true, settings.soundVolume)}
+                    className="rounded border border-white/10 bg-[#0D0F14] px-2.5 py-1 text-[11px] text-zinc-200 hover:border-teal-400/40 disabled:opacity-40"
+                  >
+                    Test
+                  </button>
+                </div>
+              </div>
+
               <div className="flex items-center justify-between p-4">
                 <div>
-                  <div className="text-xs font-semibold text-zinc-100">Move Sound Effects</div>
-                  <div className="text-[11px] text-zinc-400">Subtle synthesized board acoustics</div>
+                  <div className="text-xs font-semibold text-zinc-100">Show Legal Move Hints</div>
+                  <div className="text-[11px] text-zinc-400">Display destination dots when a piece is selected</div>
                 </div>
                 <input
                   type="checkbox"
-                  checked={settings.soundEnabled}
-                  onChange={(e) => onUpdateSettings({ soundEnabled: e.target.checked })}
+                  checked={settings.showLegalMoves}
+                  onChange={(e) => onUpdateSettings({ showLegalMoves: e.target.checked })}
+                  className="h-4 w-4 accent-teal-400"
+                />
+              </div>
+
+              <div className="flex items-center justify-between p-4">
+                <div>
+                  <div className="text-xs font-semibold text-zinc-100">Highlight Last Move</div>
+                  <div className="text-[11px] text-zinc-400">Tint origin and destination squares of the previous move</div>
+                </div>
+                <input
+                  type="checkbox"
+                  checked={settings.highlightLastMove}
+                  onChange={(e) => onUpdateSettings({ highlightLastMove: e.target.checked })}
                   className="h-4 w-4 accent-teal-400"
                 />
               </div>
@@ -205,8 +382,25 @@ export const SettingsWorkspace: React.FC<SettingsWorkspaceProps> = ({
 
               <div className="flex items-center justify-between p-4">
                 <div>
-                  <div className="text-xs font-semibold text-zinc-100">AI Chess Helper Skill Level</div>
-                  <div className="text-[11px] text-zinc-400">Adapts coaching depth and vocabulary</div>
+                  <div className="text-xs font-semibold text-zinc-100">Default Game Review Depth</div>
+                  <div className="text-[11px] text-zinc-400">Stockfish search depth per move during batch review</div>
+                </div>
+                <select
+                  value={settings.reviewDepth}
+                  onChange={(e) => onUpdateSettings({ reviewDepth: Number(e.target.value) })}
+                  className="rounded border border-white/10 bg-[#0A0B0E] px-2.5 py-1 text-xs text-zinc-200"
+                >
+                  <option value={8}>8 ply (Fast)</option>
+                  <option value={12}>12 ply (Balanced)</option>
+                  <option value={15}>15 ply (Deep)</option>
+                  <option value={18}>18 ply (Tournament)</option>
+                </select>
+              </div>
+
+              <div className="flex items-center justify-between p-4">
+                <div>
+                  <div className="text-xs font-semibold text-zinc-100">Chess Helper Coaching Level</div>
+                  <div className="text-[11px] text-zinc-400">Adapts explanation depth and terminology</div>
                 </div>
                 <select
                   value={settings.aiSkillLevel}
@@ -245,8 +439,8 @@ export const SettingsWorkspace: React.FC<SettingsWorkspaceProps> = ({
                   ['Home / End', 'Jump to start / end of line'],
                   ['F', 'Flip board orientation'],
                   ['Space', 'Start / Stop Stockfish engine'],
+                  ['Escape', 'Cancel queued premove'],
                   ['Ctrl+Alt+T', 'Open new analysis tab'],
-                  ['Ctrl+Shift+T', 'Reopen recently closed tab'],
                 ].map(([keys, desc]) => (
                   <div key={keys} className="flex items-center justify-between rounded bg-[#0D0F14] px-2.5 py-1.5">
                     <span className="text-zinc-400">{desc}</span>
@@ -282,6 +476,9 @@ export const SettingsWorkspace: React.FC<SettingsWorkspaceProps> = ({
                   waterRippleEnabled={settings.waterRippleEnabled}
                   rippleAccent={settings.rippleAccent}
                   showCoordinates={settings.showCoordinates}
+                  animationSpeed={settings.animationSpeed}
+                  showLegalMoves={settings.showLegalMoves}
+                  highlightLastMove={settings.highlightLastMove}
                   interactive={false}
                   onMove={() => {}}
                   rippleTriggerKey={`preview_${previewKey}`}
@@ -294,3 +491,4 @@ export const SettingsWorkspace: React.FC<SettingsWorkspaceProps> = ({
     </div>
   );
 };
+

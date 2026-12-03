@@ -132,7 +132,7 @@ export const OpeningRepertoireWorkspace: React.FC<OpeningRepertoireWorkspaceProp
     try {
       const res = c.move(move);
       if (!res) return;
-      playChessSound(res.captured ? 'capture' : 'move', settings.soundEnabled);
+      playChessSound(res.captured ? 'capture' : 'move', settings.soundEnabled, settings.soundVolume);
       const nextMoves = [...movesSan.slice(0, plyIndex), res.san];
       setMovesSan(nextMoves);
       setPlyIndex(nextMoves.length);
@@ -240,7 +240,7 @@ export const OpeningRepertoireWorkspace: React.FC<OpeningRepertoireWorkspaceProp
     if (!played) return;
 
     if (played.san === expectedSan) {
-      playChessSound(played.captured ? 'capture' : 'move', settings.soundEnabled);
+      playChessSound(played.captured ? 'capture' : 'move', settings.soundEnabled, settings.soundVolume);
       setPracticeFen(c.fen());
       setPracticeLastMove([played.from, played.to]);
       setPracticeFeedback('ready');
@@ -249,7 +249,7 @@ export const OpeningRepertoireWorkspace: React.FC<OpeningRepertoireWorkspaceProp
       if (nextPly >= practiceLine.movesSan.length) {
         setPracticePly(nextPly);
         setPracticeFeedback('complete');
-        playChessSound('success', settings.soundEnabled);
+        playChessSound('success', settings.soundEnabled, settings.soundVolume);
 
         // SM-2 Spaced Repetition Update
         const quality = hadMistakeInDrill ? 3 : 5;
@@ -279,19 +279,19 @@ export const OpeningRepertoireWorkspace: React.FC<OpeningRepertoireWorkspaceProp
         const oppChess = new Chess(c.fen());
         const r = oppChess.move(oppSan);
         if (r) {
-          playChessSound(r.captured ? 'capture' : 'move', settings.soundEnabled);
+          playChessSound(r.captured ? 'capture' : 'move', settings.soundEnabled, settings.soundVolume);
           setPracticeFen(oppChess.fen());
           setPracticeLastMove([r.from, r.to]);
           const afterOppPly = nextPly + 1;
           setPracticePly(afterOppPly);
           if (afterOppPly >= practiceLine.movesSan.length) {
             setPracticeFeedback('complete');
-            playChessSound('success', settings.soundEnabled);
+            playChessSound('success', settings.soundEnabled, settings.soundVolume);
           }
         }
       }, 300);
     } else {
-      playChessSound('illegal', settings.soundEnabled);
+      playChessSound('illegal', settings.soundEnabled, settings.soundVolume);
       setHadMistakeInDrill(true);
       setPracticeFeedback('wrong');
       if (practiceWrongTimerRef.current !== null) {
@@ -346,6 +346,11 @@ export const OpeningRepertoireWorkspace: React.FC<OpeningRepertoireWorkspaceProp
               waterRippleEnabled={settings.waterRippleEnabled}
               rippleAccent={settings.rippleAccent}
               showCoordinates={settings.showCoordinates}
+              autoQueen={settings.autoQueen}
+              animationSpeed={settings.animationSpeed}
+              moveInputMode={settings.moveInputMode}
+              showLegalMoves={settings.showLegalMoves}
+              highlightLastMove={settings.highlightLastMove}
               interactive={mode === 'browse' || practiceFeedback !== 'complete'}
               allowedTurnColor={mode === 'practice' ? activeSide : 'both'}
               onMove={mode === 'practice' ? handlePracticeMove : handleBrowseMove}

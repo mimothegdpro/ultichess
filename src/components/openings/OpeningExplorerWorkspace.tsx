@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { Chess } from 'chess.js';
-import { BookmarkPlus, ChevronLeft, Globe, Maximize2, Minimize2, RotateCcw, Sparkles } from 'lucide-react';
+import { BookmarkPlus, ChevronLeft, Globe, Maximize2, MessageSquareCode, Minimize2, RotateCcw } from 'lucide-react';
 import type { RepertoireLine, StoredGame, StudioSettings } from '../../types/chess';
 import { ChessBoardStage } from '../board/ChessBoardStage';
 import { FittedBoardFrame } from '../board/FittedBoardFrame';
@@ -107,7 +107,7 @@ export const OpeningExplorerWorkspace: React.FC<OpeningExplorerWorkspaceProps> =
     try {
       const res = c.move(san);
       if (!res) return;
-      playChessSound(res.captured ? 'capture' : 'move', settings.soundEnabled);
+      playChessSound(res.captured ? 'capture' : 'move', settings.soundEnabled, settings.soundVolume);
       setMovesSan((prev) => [...prev, res.san]);
       setMastersMoves(null);
       setMastersError(null);
@@ -121,7 +121,7 @@ export const OpeningExplorerWorkspace: React.FC<OpeningExplorerWorkspaceProps> =
     try {
       const res = c.move(move);
       if (!res) return;
-      playChessSound(res.captured ? 'capture' : 'move', settings.soundEnabled);
+      playChessSound(res.captured ? 'capture' : 'move', settings.soundEnabled, settings.soundVolume);
       setMovesSan((prev) => [...prev, res.san]);
       setMastersMoves(null);
       setMastersError(null);
@@ -218,6 +218,11 @@ export const OpeningExplorerWorkspace: React.FC<OpeningExplorerWorkspaceProps> =
               waterRippleEnabled={settings.waterRippleEnabled}
               rippleAccent={settings.rippleAccent}
               showCoordinates={settings.showCoordinates}
+              autoQueen={settings.autoQueen}
+              animationSpeed={settings.animationSpeed}
+              moveInputMode={settings.moveInputMode}
+              showLegalMoves={settings.showLegalMoves}
+              highlightLastMove={settings.highlightLastMove}
               onMove={handleBoardMove}
               rippleTriggerKey={`exp_${movesSan.length}`}
             />
@@ -294,7 +299,7 @@ export const OpeningExplorerWorkspace: React.FC<OpeningExplorerWorkspaceProps> =
               }
               className="flex h-8 shrink-0 items-center gap-1 rounded border border-white/10 bg-[#171A23] px-2.5 text-xs text-teal-300 hover:bg-[#1E222D]"
             >
-              <Sparkles className="h-3.5 w-3.5" />
+              <MessageSquareCode className="h-3.5 w-3.5" />
               <span>AI Guide</span>
             </button>
           </div>

@@ -8,9 +8,10 @@ import {
   Microscope,
   Plus,
   Puzzle,
-  Sparkles,
   Swords,
+  Target,
   Trophy,
+  Users,
 } from 'lucide-react';
 import { CURATED_PUZZLES } from '../../data/puzzles';
 import type {
@@ -64,10 +65,10 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
         <div className="flex flex-col gap-4 border-b border-white/[0.08] pb-6 md:flex-row md:items-end md:justify-between">
           <div>
             <h1 className="font-display text-xl sm:text-2xl font-semibold tracking-tight text-zinc-100">
-              Chess Studio Workspace
+              Chess Studio
             </h1>
             <p className="mt-1 text-xs sm:text-sm text-zinc-400">
-              Analyze positions with Stockfish 19 WASM, review games, drill openings, and train tactics locally.
+              Local Stockfish 19 analysis, game review, opening repertoire, and tactical training.
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
@@ -78,6 +79,14 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
             >
               <Swords className="h-4 w-4" />
               <span>Play vs Stockfish</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => onNavigate('online')}
+              className="flex h-9 items-center gap-1.5 rounded-md border border-teal-400/35 bg-teal-500/10 px-3.5 text-xs font-medium text-teal-200 hover:bg-teal-500/20 whitespace-nowrap"
+            >
+              <Users className="h-4 w-4 text-teal-300" />
+              <span>1v1 Online</span>
             </button>
             <button
               type="button"
@@ -115,13 +124,13 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
         </div>
 
         {/* Metrics Strip */}
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 lg:grid-cols-4">
-          <div className="rounded-md border border-white/[0.08] bg-[#111318] p-4">
+        <div className="grid grid-cols-2 lg:grid-cols-4 divide-y lg:divide-y-0 sm:divide-x divide-white/[0.07] rounded-md border border-white/[0.08] bg-[#111318]">
+          <div className="p-4">
             <div className="flex items-center justify-between text-xs text-zinc-400">
               <span>Puzzle Rating</span>
               <Trophy className="h-3.5 w-3.5 text-teal-400" />
             </div>
-            <div className="mt-2 font-mono text-2xl font-bold text-zinc-100">
+            <div className="mt-1.5 font-mono text-2xl font-bold text-zinc-100">
               {puzzleStats.rating}
             </div>
             <div className="mt-1 text-xs text-zinc-500">
@@ -129,12 +138,12 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
             </div>
           </div>
 
-          <div className="rounded-md border border-white/[0.08] bg-[#111318] p-4">
+          <div className="p-4">
             <div className="flex items-center justify-between text-xs text-zinc-400">
               <span>Opening Repertoire</span>
               <GitBranch className="h-3.5 w-3.5 text-teal-400" />
             </div>
-            <div className="mt-2 font-mono text-2xl font-bold text-zinc-100">
+            <div className="mt-1.5 font-mono text-2xl font-bold text-zinc-100">
               {repertoireLines.length} lines
             </div>
             <div className="mt-1 text-xs text-zinc-500">
@@ -142,23 +151,23 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
             </div>
           </div>
 
-          <div className="rounded-md border border-white/[0.08] bg-[#111318] p-4">
+          <div className="p-4">
             <div className="flex items-center justify-between text-xs text-zinc-400">
               <span>Game Library</span>
               <Library className="h-3.5 w-3.5 text-teal-400" />
             </div>
-            <div className="mt-2 font-mono text-2xl font-bold text-zinc-100">{games.length}</div>
+            <div className="mt-1.5 font-mono text-2xl font-bold text-zinc-100">{games.length}</div>
             <div className="mt-1 text-xs text-zinc-500">
               {reviews.length} engine review{reviews.length === 1 ? '' : 's'} saved
             </div>
           </div>
 
-          <div className="rounded-md border border-white/[0.08] bg-[#111318] p-4">
+          <div className="p-4">
             <div className="flex items-center justify-between text-xs text-zinc-400">
               <span>Open Sessions</span>
               <Microscope className="h-3.5 w-3.5 text-teal-400" />
             </div>
-            <div className="mt-2 font-mono text-2xl font-bold text-zinc-100">{tabs.length}</div>
+            <div className="mt-1.5 font-mono text-2xl font-bold text-zinc-100">{tabs.length}</div>
             <div className="mt-1 text-xs text-zinc-500">Independent board tabs</div>
           </div>
         </div>
@@ -265,9 +274,9 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
           <section className="rounded-md border border-white/[0.08] bg-[#111318] p-4 space-y-3">
             <div className="flex items-center justify-between">
               <h2 className="font-display text-sm font-semibold text-zinc-100">
-                Recommended Training
+                Training Queue
               </h2>
-              <Sparkles className="h-4 w-4 text-teal-400" />
+              <Target className="h-4 w-4 text-teal-400" />
             </div>
             <div className="space-y-2">
               {dueCount > 0 && (

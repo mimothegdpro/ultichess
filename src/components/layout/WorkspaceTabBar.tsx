@@ -62,7 +62,7 @@ export const WorkspaceTabBar: React.FC<WorkspaceTabBarProps> = ({
       </button>
 
       {/* Scrollable Tabs Strip */}
-      <div className="flex min-w-0 flex-1 items-center gap-1 overflow-x-auto py-0.5">
+      <div className="flex h-full min-w-0 flex-1 items-end gap-0.5 overflow-x-auto pt-1">
         {tabs.map((tab) => {
           const isActive = tab.id === activeTabId;
           const isEditing = editingTabId === tab.id;
@@ -72,14 +72,14 @@ export const WorkspaceTabBar: React.FC<WorkspaceTabBarProps> = ({
               key={tab.id}
               onClick={() => !isEditing && onSelectTab(tab.id)}
               onDoubleClick={() => beginRename(tab)}
-              className={`group relative flex h-7 sm:h-8 max-w-[165px] sm:max-w-[200px] min-w-[92px] sm:min-w-[120px] shrink-0 cursor-pointer items-center gap-1.5 rounded-md border px-2 sm:px-2.5 text-xs transition-colors ${
+              className={`group relative flex h-8 sm:h-9 max-w-[165px] sm:max-w-[205px] min-w-[92px] sm:min-w-[120px] shrink-0 cursor-pointer items-center gap-1.5 rounded-t border-x border-t px-2.5 text-xs transition-colors ${
                 isActive
-                  ? 'border-white/15 bg-[#191D26] text-zinc-100'
-                  : 'border-transparent bg-transparent text-zinc-400 hover:bg-white/[0.04] hover:text-zinc-200'
+                  ? 'border-white/[0.1] bg-[#0A0B0E] text-zinc-100'
+                  : 'border-transparent bg-transparent text-zinc-400 hover:bg-white/[0.03] hover:text-zinc-200'
               }`}
             >
               {isActive && (
-                <span className="absolute bottom-0 left-2 right-2 h-[2px] rounded-full bg-teal-400" />
+                <span className="absolute top-0 left-0 right-0 h-[2px] rounded-t bg-teal-400" />
               )}
 
               {isEditing ? (

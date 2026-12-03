@@ -2,6 +2,7 @@ import React, { useMemo, useState } from 'react';
 import { Chess } from 'chess.js';
 import { Check, Eraser, FlipVertical2, RotateCcw, ShieldAlert, Trash2, X } from 'lucide-react';
 import { INITIAL_FEN, isLegalFen } from '../../utils/chessTree';
+import { ChessPieceSvg } from './ChessPieceSvg';
 
 interface BoardEditorModalProps {
   initialFen: string;
@@ -12,21 +13,6 @@ interface BoardEditorModalProps {
 
 type PieceDef = { color: 'w' | 'b'; type: 'k' | 'q' | 'r' | 'b' | 'n' | 'p' };
 type SquarePiece = PieceDef | null;
-
-const PIECE_GLYPHS: Record<string, string> = {
-  w_k: '♔',
-  w_q: '♕',
-  w_r: '♖',
-  w_b: '♗',
-  w_n: '♘',
-  w_p: '♙',
-  b_k: '♚',
-  b_q: '♛',
-  b_r: '♜',
-  b_b: '♝',
-  b_n: '♞',
-  b_p: '♟',
-};
 
 const PALETTE_WHITE: Array<{ color: 'w'; type: 'k' | 'q' | 'r' | 'b' | 'n' | 'p'; label: string }> = [
   { color: 'w', type: 'k', label: 'White King' },
@@ -216,20 +202,12 @@ export const BoardEditorModal: React.FC<BoardEditorModalProps> = ({
                         type="button"
                         onClick={() => handleSquareClick(r, c)}
                         title={sqLabel}
-                        className={`relative flex items-center justify-center text-2xl sm:text-[26px] leading-none transition-colors hover:ring-2 hover:ring-inset hover:ring-teal-400/70 ${
+                        className={`relative flex items-center justify-center p-0.5 transition-colors hover:ring-2 hover:ring-inset hover:ring-teal-400/70 ${
                           isLight ? 'bg-[#b6c0cc]' : 'bg-[#637385]'
                         }`}
                       >
                         {piece ? (
-                          <span
-                            className={
-                              piece.color === 'w'
-                                ? 'text-white drop-shadow-[0_1px_2px_rgba(0,0,0,0.85)]'
-                                : 'text-[#111318] drop-shadow-[0_1px_1px_rgba(255,255,255,0.28)]'
-                            }
-                          >
-                            {PIECE_GLYPHS[`${piece.color}_${piece.type}`]}
-                          </span>
+                          <ChessPieceSvg color={piece.color} type={piece.type} className="h-[82%] w-[82%]" />
                         ) : null}
                       </button>
                     );
@@ -251,13 +229,13 @@ export const BoardEditorModal: React.FC<BoardEditorModalProps> = ({
                         type="button"
                         title={p.label}
                         onClick={() => setBrush({ color: p.color, type: p.type })}
-                        className={`flex h-9 items-center justify-center rounded border text-xl transition-colors ${
+                        className={`flex h-9 items-center justify-center rounded border transition-colors ${
                           active
                             ? 'border-teal-400 bg-teal-500/20 text-white'
                             : 'border-white/10 bg-[#0D0F14] text-zinc-100 hover:border-white/25'
                         }`}
                       >
-                        {PIECE_GLYPHS[`w_${p.type}`]}
+                        <ChessPieceSvg color="w" type={p.type} className="h-6 w-6" />
                       </button>
                     );
                   })}
@@ -275,13 +253,13 @@ export const BoardEditorModal: React.FC<BoardEditorModalProps> = ({
                         type="button"
                         title={p.label}
                         onClick={() => setBrush({ color: p.color, type: p.type })}
-                        className={`flex h-9 items-center justify-center rounded border text-xl transition-colors ${
+                        className={`flex h-9 items-center justify-center rounded border transition-colors ${
                           active
                             ? 'border-teal-400 bg-teal-500/20 text-white'
                             : 'border-white/10 bg-[#0D0F14] text-zinc-200 hover:border-white/25'
                         }`}
                       >
-                        {PIECE_GLYPHS[`b_${p.type}`]}
+                        <ChessPieceSvg color="b" type={p.type} className="h-6 w-6" />
                       </button>
                     );
                   })}

@@ -4,9 +4,17 @@ import { Chessground } from 'chessground';
 import type { Api as ChessgroundApi } from 'chessground/api';
 import type { Key } from 'chessground/types';
 import type { DrawShape } from 'chessground/draw';
-import type { BoardThemeId, MoveClassification, PieceThemeId, RippleAccentId } from '../../types/chess';
+import type {
+  AnimationSpeedId,
+  BoardThemeId,
+  MoveClassification,
+  MoveInputMode,
+  PieceThemeId,
+  RippleAccentId,
+} from '../../types/chess';
 import { getLegalDestsForFen } from '../../utils/chessTree';
 import { CLASSIFICATION_META } from '../../utils/moveClassifier';
+import { ChessPieceSvg, ClassificationIcon } from './ChessPieceSvg';
 
 export interface RippleEventPayload {
   id: number;
@@ -42,6 +50,29 @@ interface ChessBoardStageProps {
   rippleTriggerKey?: string | number;
   blindfoldMode?: boolean;
   sizePx?: number;
+  premovesEnabled?: boolean;
+  allowPremove?: boolean;
+  autoQueen?: boolean;
+  animationSpeed?: AnimationSpeedId;
+  moveInputMode?: MoveInputMode;
+  showLegalMoves?: boolean;
+  highlightLastMove?: boolean;
+  premoveResetKey?: string | number;
+  onPremoveChange?: (premove: [string, string] | null) => void;
+}
+
+function getAnimationConfig(speed: AnimationSpeedId): { enabled: boolean; duration: number } {
+  switch (speed) {
+    case 'none':
+      return { enabled: false, duration: 0 };
+    case 'fast':
+      return { enabled: true, duration: 90 };
+    case 'smooth':
+      return { enabled: true, duration: 280 };
+    case 'normal':
+    default:
+      return { enabled: true, duration: 180 };
+  }
 }
 
 function squareToPercentCenter(square: string, orientation: 'white' | 'black'): { leftPct: number; topPct: number } | null {
@@ -104,11 +135,24 @@ export const ChessBoardStage: React.FC<ChessBoardStageProps> = ({
   onMove,
   rippleTriggerKey,
   blindfoldMode = false,
+  premovesEnabled = false,
+  allowPremove = false,
+  autoQueen = false,
+  animationSpeed = 'normal',
+  moveInputMode = 'both',
+  showLegalMoves = true,
+  highlightLastMove = true,
+  premoveResetKey,
+  onPremoveChange,
 }) => {
   const boardContainerRef = useRef<HTMLDivElement | null>(null);
   const cgApiRef = useRef<ChessgroundApi | null>(null);
   const onMoveRef = useRef(onMove);
   onMoveRef.current = onMove;
+  const onPremoveChangeRef = useRef(onPremoveChange);
+  onPremoveChangeRef.current = onPremoveChange;
+  const autoQueenRef = useRef(autoQueen);
+  autoQueenRef.current = autoQueen;
 
   const [pendingPromotion, setPendingPromotion] = useState<{ from: string; to: string; color: 'w' | 'b' } | null>(null);
   const [ripples, setRipples] = useState<RippleEventPayload[]>([]);
@@ -138,6 +182,13 @@ export const ChessBoardStage: React.FC<ChessBoardStageProps> = ({
   const latestFenRef = useRef(fen);
   latestFenRef.current = fen;
 
+  const canPremoveNow = Boolean(
+    premovesEnabled &&
+      allowPremove &&
+      (allowedTurnColor === 'white' || allowedTurnColor === 'black') &&
+      chessState.turn !== allowedTurnColor
+  );
+
   syncBoardRef.current = () => {
     const api = cgApiRef.current;
     if (!api) return;
@@ -161,13 +212,15 @@ export const ChessBoardStage: React.FC<ChessBoardStageProps> = ({
       });
     }
 
-    const movableColor = !interactive
-      ? undefined
-      : allowedTurnColor === 'both'
-        ? chessState.turn
-        : allowedTurnColor === chessState.turn
-          ? chessState.turn
-          : undefined;
+    const isPlayersTurn =
+      interactive && (allowedTurnColor === 'both' || allowedTurnColor === chessState.turn);
+    const movableColor = isPlayersTurn
+      ? chessState.turn
+      : canPremoveNow
+        ? allowedTurnColor
+        : undefined;
+    const canInteractAny = Boolean(isPlayersTurn || canPremoveNow);
+    const animCfg = getAnimationConfig(animationSpeed);
 
     api.set({
       fen,
@@ -176,16 +229,47 @@ export const ChessBoardStage: React.FC<ChessBoardStageProps> = ({
       turnColor: chessState.turn,
       check: chessState.inCheck,
       lastMove: lastMove ? ([lastMove[0] as Key, lastMove[1] as Key] as [Key, Key]) : undefined,
+      highlight: {
+        lastMove: highlightLastMove,
+        check: true,
+      },
+      animation: animCfg,
       movable: {
         free: false,
         color: movableColor,
-        dests: movableColor ? (chessState.dests as Map<Key, Key[]>) : new Map(),
-        showDests: true,
+        dests: isPlayersTurn ? (chessState.dests as Map<Key, Key[]>) : new Map(),
+        showDests: showLegalMoves,
+      },
+      premovable: {
+        enabled: canPremoveNow,
+        showDests: showLegalMoves,
+        castle: true,
+        events: {
+          set: (orig, dest) => {
+            onPremoveChangeRef.current?.([orig, dest]);
+          },
+          unset: () => {
+            onPremoveChangeRef.current?.(null);
+          },
+        },
+      },
+      draggable: {
+        enabled: canInteractAny && moveInputMode !== 'click',
+        showGhost: true,
+      },
+      selectable: {
+        enabled: canInteractAny && moveInputMode !== 'drag',
       },
       drawable: {
         autoShapes: shapes,
       },
     });
+
+    if (!premovesEnabled || (!canPremoveNow && !isPlayersTurn)) {
+      if (api.state.premovable.current) {
+        api.cancelPremove();
+      }
+    }
   };
 
   // Initialize Chessground once
@@ -193,33 +277,51 @@ export const ChessBoardStage: React.FC<ChessBoardStageProps> = ({
     const el = boardContainerRef.current;
     if (!el) return;
 
+    const isPlayersTurnInit =
+      interactive && (allowedTurnColor === 'both' || allowedTurnColor === chessState.turn);
+    const movableColorInit = isPlayersTurnInit
+      ? chessState.turn
+      : canPremoveNow
+        ? allowedTurnColor
+        : undefined;
+    const canInteractInit = Boolean(isPlayersTurnInit || canPremoveNow);
+
     const api = Chessground(el, {
       fen,
       orientation,
       coordinates: showCoordinates,
       highlight: {
-        lastMove: true,
+        lastMove: highlightLastMove,
         check: true,
       },
-      animation: {
-        enabled: true,
-        duration: 180,
-      },
+      animation: getAnimationConfig(animationSpeed),
       movable: {
         free: false,
-        color: interactive ? (allowedTurnColor === 'both' ? chessState.turn : allowedTurnColor) : undefined,
-        dests: chessState.dests as Map<Key, Key[]>,
-        showDests: true,
+        color: movableColorInit,
+        dests: isPlayersTurnInit ? (chessState.dests as Map<Key, Key[]>) : new Map(),
+        showDests: showLegalMoves,
         events: {
           after: (orig: Key, dest: Key) => {
             const fenBeforeMove = el.dataset.fen || latestFenRef.current;
-            // Check if promotion
             try {
               const currentChess = new Chess(fenBeforeMove);
               const piece = currentChess.get(orig as Parameters<Chess['get']>[0]);
               const isPawn = piece?.type === 'p';
               const targetRank = dest[1];
-              if (isPawn && ((piece.color === 'w' && targetRank === '8') || (piece.color === 'b' && targetRank === '1'))) {
+              if (
+                isPawn &&
+                ((piece.color === 'w' && targetRank === '8') ||
+                  (piece.color === 'b' && targetRank === '1'))
+              ) {
+                if (autoQueenRef.current) {
+                  onMoveRef.current({ from: orig, to: dest, promotion: 'q' });
+                  window.requestAnimationFrame(() => {
+                    if (latestFenRef.current === fenBeforeMove) {
+                      syncBoardRef.current();
+                    }
+                  });
+                  return;
+                }
                 setPendingPromotion({ from: orig, to: dest, color: piece.color });
                 return;
               }
@@ -227,7 +329,6 @@ export const ChessBoardStage: React.FC<ChessBoardStageProps> = ({
               // ignore
             }
             onMoveRef.current({ from: orig, to: dest });
-            // If parent rejected the move (e.g. wrong puzzle/repertoire move), fen won't change — snap Chessground back cleanly
             window.requestAnimationFrame(() => {
               if (latestFenRef.current === fenBeforeMove) {
                 syncBoardRef.current();
@@ -236,12 +337,25 @@ export const ChessBoardStage: React.FC<ChessBoardStageProps> = ({
           },
         },
       },
+      premovable: {
+        enabled: canPremoveNow,
+        showDests: showLegalMoves,
+        castle: true,
+        events: {
+          set: (orig, dest) => {
+            onPremoveChangeRef.current?.([orig, dest]);
+          },
+          unset: () => {
+            onPremoveChangeRef.current?.(null);
+          },
+        },
+      },
       draggable: {
-        enabled: interactive,
+        enabled: canInteractInit && moveInputMode !== 'click',
         showGhost: true,
       },
       selectable: {
-        enabled: interactive,
+        enabled: canInteractInit && moveInputMode !== 'drag',
       },
       drawable: {
         enabled: true,
@@ -274,7 +388,7 @@ export const ChessBoardStage: React.FC<ChessBoardStageProps> = ({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // Sync Chessground state whenever FEN, orientation, theme, or arrows change
+  // Sync Chessground state whenever FEN, orientation, theme, settings, or arrows change
   useEffect(() => {
     syncBoardRef.current();
   }, [
@@ -289,7 +403,57 @@ export const ChessBoardStage: React.FC<ChessBoardStageProps> = ({
     interactive,
     allowedTurnColor,
     chessState,
+    premovesEnabled,
+    allowPremove,
+    animationSpeed,
+    moveInputMode,
+    showLegalMoves,
+    highlightLastMove,
   ]);
+
+  // Execute queued premove when turn switches back to the player
+  useEffect(() => {
+    const api = cgApiRef.current;
+    if (!api) return;
+    if (!premovesEnabled || !interactive) return;
+    const isPlayersTurn =
+      allowedTurnColor === 'both' || allowedTurnColor === chessState.turn;
+    if (!isPlayersTurn) return;
+    if (!api.state.premovable.current) return;
+
+    const scheduledFen = fen;
+    const timer = window.setTimeout(() => {
+      if (latestFenRef.current !== scheduledFen) return;
+      const currentApi = cgApiRef.current;
+      if (!currentApi || !currentApi.state.premovable.current) return;
+      currentApi.playPremove();
+    }, 45);
+
+    return () => window.clearTimeout(timer);
+  }, [fen, interactive, allowedTurnColor, chessState.turn, premovesEnabled]);
+
+  // Clear queued premove when reset key changes (new game, resign, manual cancel)
+  useEffect(() => {
+    if (premoveResetKey === undefined) return;
+    const api = cgApiRef.current;
+    if (!api) return;
+    if (api.state.premovable.current) {
+      api.cancelPremove();
+    }
+  }, [premoveResetKey]);
+
+  // Allow Escape key to cancel a queued premove
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return;
+      const api = cgApiRef.current;
+      if (api?.state.premovable.current) {
+        api.cancelPremove();
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, []);
 
   // Trigger signature Water Ripple Animation when a piece lands on a destination square
   useEffect(() => {
@@ -301,7 +465,6 @@ export const ChessBoardStage: React.FC<ChessBoardStageProps> = ({
 
     const squares = [toSq];
     if (lastMoveMeta?.isCastle) {
-      // Also trigger a subtle secondary ripple where the rook lands
       const rookMap: Record<string, string> = {
         g1: 'f1',
         c1: 'd1',
@@ -368,7 +531,6 @@ export const ChessBoardStage: React.FC<ChessBoardStageProps> = ({
             if (!center) return null;
             return (
               <React.Fragment key={`${rip.id}_${sq}_${sqIdx}`}>
-                {/* Destination square temporary bloom */}
                 <div
                   className="cs-ripple-square-bloom"
                   style={{
@@ -379,7 +541,6 @@ export const ChessBoardStage: React.FC<ChessBoardStageProps> = ({
                     backgroundColor: colors.bloom,
                   }}
                 />
-                {/* 3 concentric expanding water rings */}
                 {[0, 95, 190].map((delayMs, ringIdx) => (
                   <span
                     key={ringIdx}
@@ -417,7 +578,7 @@ export const ChessBoardStage: React.FC<ChessBoardStageProps> = ({
                 : '0 2px 6px rgba(0, 0, 0, 0.5)',
           }}
         >
-          {badgePos.meta.symbol}
+          <ClassificationIcon classification={badgePos.classification} iconClassName="h-2.5 w-2.5" />
         </div>
       )}
 
@@ -431,19 +592,19 @@ export const ChessBoardStage: React.FC<ChessBoardStageProps> = ({
             <div className="flex items-center gap-2">
               {(
                 [
-                  { code: 'q', label: 'Queen', glyph: pendingPromotion.color === 'w' ? '♕' : '♛' },
-                  { code: 'r', label: 'Rook', glyph: pendingPromotion.color === 'w' ? '♖' : '♜' },
-                  { code: 'b', label: 'Bishop', glyph: pendingPromotion.color === 'w' ? '♗' : '♝' },
-                  { code: 'n', label: 'Knight', glyph: pendingPromotion.color === 'w' ? '♘' : '♞' },
+                  { code: 'q', label: 'Queen' },
+                  { code: 'r', label: 'Rook' },
+                  { code: 'b', label: 'Bishop' },
+                  { code: 'n', label: 'Knight' },
                 ] as const
               ).map((item) => (
                 <button
                   key={item.code}
                   type="button"
                   onClick={() => handleSelectPromotion(item.code)}
-                  className="flex h-14 w-14 flex-col items-center justify-center rounded-md border border-white/10 bg-[#1C2029] text-2xl text-zinc-100 transition-colors hover:border-teal-400/50 hover:bg-teal-500/15"
+                  className="flex h-16 w-14 flex-col items-center justify-center gap-1 rounded-md border border-white/10 bg-[#1C2029] text-zinc-100 transition-colors hover:border-teal-400/50 hover:bg-teal-500/15"
                 >
-                  <span>{item.glyph}</span>
+                  <ChessPieceSvg color={pendingPromotion.color} type={item.code} className="h-7 w-7" />
                   <span className="text-[10px] font-medium text-zinc-400">{item.label}</span>
                 </button>
               ))}
@@ -464,3 +625,4 @@ export const ChessBoardStage: React.FC<ChessBoardStageProps> = ({
     </div>
   );
 };
+
